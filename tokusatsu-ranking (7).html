@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>特撮顔ランキング</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.7/axios.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --red:#E63535;--red-dark:#B01E1E;--gold:#F5A623;--gold-light:#FEF3DC;
+  --blue:#1A6FC4;--blue-light:#E8F2FD;--green:#2E7D32;--green-light:#E8F5E9;
+  --bg:#F5F3EF;--card:#FFF;--card2:#F0EDE8;
+  --text:#1A1917;--sub:#6B6560;--hint:#AAA59F;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.16);
+  --radius:16px;--shadow:0 4px 20px rgba(0,0,0,0.10);
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+.screen{display:none;flex-direction:column;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.screen.active{display:flex;}
+
+/* LOADING */
+#screenLoading{align-items:center;justify-content:center;gap:1rem;}
+.loading-icon{font-size:3rem;animation:spin 1.2s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:.9rem;color:var(--sub);}
+
+/* TOP */
+#screenTop{align-items:center;justify-content:center;padding:1.4rem 1.4rem 3rem;}
+.top-logo{font-family:'Black Han Sans',sans-serif;font-size:2.2rem;color:var(--red-dark);text-align:center;line-height:1.1;margin-bottom:.3rem;}
+.top-sub{font-size:.82rem;color:var(--sub);text-align:center;margin-bottom:1.6rem;line-height:1.6;}
+.select-label{font-size:.72rem;font-weight:700;color:var(--hint);letter-spacing:.08em;margin-bottom:.8rem;text-align:center;}
+.mode-cards{display:flex;flex-direction:column;gap:.7rem;width:100%;max-width:340px;}
+.mode-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;cursor:pointer;transition:all .18s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:1rem;box-shadow:var(--shadow);}
+.mode-card:active{border-color:var(--red);transform:scale(1.02);}
+.mode-card-icon{font-size:2rem;min-width:42px;text-align:center;}
+.mode-card-title{font-family:'Black Han Sans',sans-serif;font-size:1.12rem;line-height:1;}
+.mode-card-desc{font-size:.7rem;color:var(--sub);margin-top:3px;}
+.mode-card-count{font-size:.68rem;color:var(--hint);margin-top:2px;}
+.mode-card-badge{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:10px;font-size:.62rem;font-weight:700;}
+.badge-std{background:#FEF3DC;color:#7A4A00;}
+.badge-adv{background:#E6F1FB;color:#154F8C;}
+.badge-pro{background:#EAF3DE;color:#2E5B08;}
+.top-util-row{display:flex;gap:.6rem;margin-top:1.3rem;flex-wrap:wrap;justify-content:center;}
+.util-btn{padding:9px 16px;border-radius:10px;border:1.5px solid var(--border2);background:var(--card);font-family:'Noto Sans JP',sans-serif;font-size:.8rem;font-weight:700;color:var(--sub);cursor:pointer;}
+.util-btn:active{opacity:.7;}
+
+/* VOTE */
+#screenVote{padding:0;}
+.vote-header{padding:.75rem 1.1rem .5rem;display:flex;align-items:center;gap:.8rem;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0;}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border2);background:transparent;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.prog-wrap{flex:1;}
+.prog-label{font-size:.7rem;color:var(--sub);display:flex;justify-content:space-between;margin-bottom:4px;}
+.prog-bar{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--red);border-radius:3px;transition:width .4s ease;}
+.vote-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.8rem 1rem 1rem;gap:.6rem;}
+.vote-q{font-size:.8rem;font-weight:700;color:var(--sub);text-align:center;}
+.vote-cards{display:flex;gap:.7rem;width:100%;max-width:440px;}
+.v-card{flex:1;background:var(--card);border:2.5px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .2s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;box-shadow:var(--shadow);min-width:0;}
+.v-card:active{transform:scale(.96);}
+.v-card.chosen{border-color:var(--gold);animation:chosenPop .4s cubic-bezier(.34,1.56,.64,1);}
+.v-card.unchosen{opacity:.3;filter:grayscale(60%);transform:scale(.97);}
+@keyframes chosenPop{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+.v-avatar{width:100%;aspect-ratio:1;background:var(--card2);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;flex-shrink:0;}
+.v-avatar img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;}
+.v-emoji{font-size:clamp(2.8rem,11vw,4.5rem);}
+.v-crown{position:absolute;top:6px;right:6px;font-size:1.3rem;opacity:0;transition:opacity .25s;z-index:2;}
+.v-card.chosen .v-crown{opacity:1;}
+.v-info{padding:8px 8px 12px;text-align:center;}
+.v-name{font-weight:900;font-size:clamp(.78rem,3vw,.94rem);line-height:1.25;}
+.v-role{font-size:clamp(.56rem,2vw,.67rem);color:var(--sub);margin-top:2px;line-height:1.3;}
+.vs-div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:26px;flex-shrink:0;}
+.vs-t{font-family:'Black Han Sans',sans-serif;font-size:1.4rem;color:var(--red);line-height:1;}
+.vs-h{font-size:.53rem;color:var(--hint);text-align:center;line-height:1.4;}
+.vote-skip{padding:7px 22px;border-radius:10px;border:1.5px solid var(--border2);background:var(--card);font-family:'Noto Sans JP',sans-serif;font-size:.75rem;color:var(--sub);cursor:pointer;}
+
+/* RESULT */
+#screenResult{padding:0;}
+.res-head{background:var(--red-dark);color:#fff;padding:1.1rem 1.3rem .9rem;text-align:center;flex-shrink:0;}
+.res-head h2{font-family:'Black Han Sans',sans-serif;font-size:1.55rem;letter-spacing:.04em;}
+.res-head p{font-size:.74rem;opacity:.8;margin-top:3px;}
+.res-tabs{display:flex;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0;}
+.res-tab{flex:1;padding:10px 4px;border:none;background:transparent;font-family:'Noto Sans JP',sans-serif;font-size:.82rem;font-weight:700;color:var(--sub);cursor:pointer;border-bottom:2.5px solid transparent;transition:all .15s;}
+.res-tab.active{color:var(--red);border-bottom-color:var(--red);}
+.res-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:1rem 1rem 2rem;}
+.top9-title{font-family:'Black Han Sans',sans-serif;font-size:1.1rem;color:var(--red-dark);text-align:center;margin-bottom:.8rem;}
+.top9-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:.9rem;}
+.top9-cell{position:relative;background:var(--card);border-radius:12px;overflow:hidden;aspect-ratio:1;border:2px solid var(--border);}
+.top9-cell.r1{border-color:#F5A623;border-width:3px;}.top9-cell.r2{border-color:#A0A0A0;}.top9-cell.r3{border-color:#D85A30;}
+.top9-img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;}
+.top9-emoji{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:clamp(1.8rem,8vw,3rem);background:var(--card2);}
+.top9-ov{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.72));padding:4px 5px 5px;}
+.top9-rank{font-family:'Black Han Sans',sans-serif;font-size:.73rem;color:var(--gold);}
+.top9-name{font-size:.6rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-item{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:9px 11px;margin-bottom:5px;}
+.rank-item.t1{border-color:#F5A623;background:var(--gold-light);}.rank-item.t2{border-color:#A0A0A0;}.rank-item.t3{border-color:#D85A30;}
+.rnum{font-family:'Black Han Sans',sans-serif;font-size:1.35rem;min-width:34px;text-align:center;line-height:1;}
+.rnum.g{color:#F5A623;}.rnum.s{color:#888;}.rnum.b{color:#D85A30;}
+.rnum.n{font-size:.88rem;font-weight:700;font-family:'Noto Sans JP',sans-serif;color:var(--hint);}
+.rthumb{width:46px;height:46px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.4rem;border:2px solid var(--border);}
+.rthumb img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+.rank-item.t1 .rthumb{border-color:#F5A623;}.rank-item.t2 .rthumb{border-color:#A0A0A0;}.rank-item.t3 .rthumb{border-color:#D85A30;}
+.rinfo{flex:1;min-width:0;}
+.rname{font-weight:900;font-size:.87rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rrole{font-size:.65rem;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rbar-row{display:flex;align-items:center;gap:5px;margin-top:4px;}
+.rbar-bg{flex:1;height:4px;background:var(--card2);border-radius:2px;overflow:hidden;}
+.rbar{height:100%;background:var(--red);border-radius:2px;transition:width .6s ease;}
+.rscore{font-family:'Black Han Sans',sans-serif;font-size:1.05rem;color:var(--red);flex-shrink:0;}
+.res-actions{display:flex;gap:.6rem;padding:.8rem 1rem 1.4rem;flex-shrink:0;}
+.btn-red{flex:1;padding:13px;border-radius:12px;border:none;background:var(--red);color:#fff;font-family:'Noto Sans JP',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;}
+
+/* PHOTO */
+#screenPhoto{padding:0;}
+.sub-header{padding:.8rem 1.1rem;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.8rem;flex-shrink:0;}
+.sub-header h3{font-family:'Black Han Sans',sans-serif;font-size:1.02rem;}
+.sub-body{flex:1;overflow-y:auto;padding:.8rem;}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;}
+.p-card{border:2px solid var(--border);border-radius:11px;overflow:hidden;cursor:pointer;background:var(--card2);}
+.p-card:active{transform:scale(.95);}
+.p-card.has-photo{border-color:var(--red);}
+.p-card-img{width:100%;aspect-ratio:1;object-fit:cover;object-position:center top;display:block;}
+.p-card-emoji{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:2rem;}
+.p-card-name{font-size:.62rem;font-weight:700;padding:4px 4px 6px;text-align:center;color:var(--text);line-height:1.25;}
+
+/* ACTORS */
+#screenActors{padding:0;}
+.actors-toolbar{padding:.6rem .9rem;background:var(--card);border-bottom:1px solid var(--border);display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;flex-shrink:0;}
+.count-badge{font-size:.72rem;color:var(--hint);white-space:nowrap;}
+.small-btn{padding:5px 10px;border-radius:8px;border:1.5px solid var(--border2);background:transparent;font-family:'Noto Sans JP',sans-serif;font-size:.7rem;font-weight:700;color:var(--sub);cursor:pointer;white-space:nowrap;}
+.small-btn.danger{border-color:#e44;color:#e44;}
+.actors-list{flex:1;overflow-y:auto;padding:.7rem .9rem 2rem;}
+.add-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:13px;border-radius:13px;border:2.5px dashed var(--border2);background:var(--card);font-family:'Noto Sans JP',sans-serif;font-size:.9rem;font-weight:700;color:var(--blue);cursor:pointer;margin-bottom:.8rem;}
+.actor-row{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:9px 10px;margin-bottom:5px;}
+.actor-thumb{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;border:2px solid var(--border);}
+.actor-thumb img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+.actor-info{flex:1;min-width:0;}
+.actor-name{font-weight:700;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.actor-role{font-size:.63rem;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.actor-group-badges{display:flex;gap:3px;margin-top:3px;}
+.gbadge{font-size:.58rem;font-weight:700;padding:1px 6px;border-radius:8px;}
+.gbadge-50{background:#FEF3DC;color:#7A4A00;}
+.gbadge-100{background:#E6F1FB;color:#154F8C;}
+.actor-btns{display:flex;gap:3px;flex-shrink:0;}
+.row-btn{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--border2);background:transparent;font-size:.8rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.row-btn.edit{border-color:var(--blue);color:var(--blue);background:var(--blue-light);}
+.row-btn.del{border-color:#e44;color:#e44;background:#fff0f0;}
+
+/* MODALS */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:999;display:flex;align-items:flex-end;justify-content:center;}
+.modal-ov.hidden{display:none;}
+.modal-box{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:500px;padding:1.2rem 1.2rem 2.8rem;max-height:88vh;overflow-y:auto;}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto .85rem;}
+.modal-title{font-family:'Black Han Sans',sans-serif;font-size:1.08rem;margin-bottom:.9rem;}
+.ph-actor-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem;}
+.ph-thumb{width:54px;height:54px;border-radius:50%;overflow:hidden;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:1.75rem;border:2px solid var(--border);flex-shrink:0;}
+.ph-thumb img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+.upload-area{border:2px dashed var(--border2);border-radius:12px;padding:1rem;text-align:center;cursor:pointer;background:var(--card2);margin-bottom:.8rem;}
+.upload-area input[type=file]{display:none;}
+.upload-icon{font-size:1.7rem;margin-bottom:3px;}
+.upload-text{font-weight:700;font-size:.84rem;margin-bottom:2px;}
+.upload-sub{font-size:.7rem;color:var(--sub);}
+.url-row{display:flex;gap:6px;margin-bottom:.8rem;}
+.url-input{flex:1;padding:9px 11px;border-radius:9px;border:1.5px solid var(--border2);background:var(--card2);font-family:'Noto Sans JP',sans-serif;font-size:.82rem;color:var(--text);outline:none;}
+.url-input:focus{border-color:var(--red);}
+.url-btn{padding:9px 13px;border-radius:9px;border:none;background:var(--red);color:#fff;font-family:'Noto Sans JP',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;}
+.modal-acts{display:flex;gap:7px;margin-top:.5rem;}
+.mbtn-sub{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border2);background:transparent;font-family:'Noto Sans JP',sans-serif;font-size:.8rem;color:var(--sub);cursor:pointer;}
+.mbtn-main{flex:2;padding:10px;border-radius:10px;border:none;font-family:'Noto Sans JP',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;}
+.mbtn-red{background:var(--red);color:#fff;}
+.mbtn-blue{background:var(--blue);color:#fff;}
+.field-label{font-size:.7rem;font-weight:700;color:var(--hint);margin-bottom:4px;margin-top:.75rem;}
+.field-input{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border2);background:var(--card2);font-family:'Noto Sans JP',sans-serif;font-size:.9rem;color:var(--text);outline:none;}
+.field-input:focus{border-color:var(--blue);}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.e-opt{width:36px;height:36px;border-radius:8px;border:2px solid var(--border);background:var(--card2);font-size:1.25rem;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.e-opt.sel{border-color:var(--blue);background:var(--blue-light);}
+.group-row{display:flex;gap:8px;margin-top:8px;}
+.g-btn{flex:1;padding:10px 4px;border-radius:10px;border:2px solid var(--border2);background:var(--card2);font-family:'Noto Sans JP',sans-serif;font-size:.78rem;font-weight:700;color:var(--sub);cursor:pointer;text-align:center;}
+.g-btn.on-50{border-color:#F5A623;background:#FEF3DC;color:#7A4A00;}
+.g-btn.on-100{border-color:var(--blue);background:var(--blue-light);color:var(--blue);}
+
+/* LOCK */
+#screenLock{align-items:center;justify-content:center;padding:2rem 1.4rem;}
+.lock-icon{font-size:3rem;text-align:center;margin-bottom:.6rem;}
+.lock-title{font-family:'Black Han Sans',sans-serif;font-size:1.4rem;text-align:center;margin-bottom:.4rem;}
+.lock-sub{font-size:.8rem;color:var(--sub);text-align:center;margin-bottom:1.4rem;}
+.lock-input{width:100%;max-width:280px;padding:13px;border-radius:12px;border:2px solid var(--border2);background:var(--card);font-family:'Noto Sans JP',sans-serif;font-size:1.2rem;text-align:center;letter-spacing:.3em;outline:none;margin-bottom:.8rem;}
+.lock-input:focus{border-color:var(--blue);}
+.lock-btn{width:100%;max-width:280px;padding:13px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-family:'Noto Sans JP',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;}
+.lock-err{font-size:.78rem;color:var(--red);margin-top:.5rem;min-height:1.2em;}
+
+/* ADMIN */
+#screenAdmin{padding:0;}
+.admin-menu-btn{padding:16px;border-radius:14px;border:2px solid var(--border);background:var(--card);font-family:'Noto Sans JP',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);cursor:pointer;text-align:left;box-shadow:var(--shadow);width:100%;}
+.admin-menu-desc{font-size:.72rem;color:var(--sub);font-weight:400;display:block;margin-top:3px;}
+
+/* saving indicator */
+.save-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 20px;border-radius:20px;font-size:.8rem;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;}
+.save-toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="screen active" id="screenLoading">
+  <div class="loading-icon">⚡</div>
+  <div class="loading-text">データを読み込み中...</div>
+</div>
+
+<!-- TOP -->
+<div class="screen" id="screenTop">
+  <div style="font-size:2.8rem;text-align:center;margin-bottom:.3rem;padding-top:1.4rem;">⚡</div>
+  <div class="top-logo">特撮顔ランキング</div>
+  <div class="top-sub">好きな顔を選んで<br>あなただけのランキングを作ろう！</div>
+  <div class="select-label">問題数を選んでください</div>
+  <div class="mode-cards">
+    <div class="mode-card" id="card70" onclick="startVote(70)">
+      <div class="mode-card-icon">⭐</div>
+      <div>
+        <div class="mode-card-title">70問</div>
+        <div class="mode-card-desc">約5〜7分で完了</div>
+        <div class="mode-card-count" id="count70">メインキャラ 0人</div>
+        <span class="mode-card-badge badge-std">スタンダード</span>
+      </div>
+    </div>
+    <div class="mode-card" id="card120" onclick="startVote(120)">
+      <div class="mode-card-icon">🌟</div>
+      <div>
+        <div class="mode-card-title">120問</div>
+        <div class="mode-card-desc">約8〜12分で完了</div>
+        <div class="mode-card-count" id="count120">メイン＋追加 0人</div>
+        <span class="mode-card-badge badge-adv">アドバンス</span>
+      </div>
+    </div>
+    <div class="mode-card" onclick="startVote(350)">
+      <div class="mode-card-icon">🔥</div>
+      <div>
+        <div class="mode-card-title">350問</div>
+        <div class="mode-card-desc">約20〜30分で完了</div>
+        <div class="mode-card-count" id="count350">全員 0人</div>
+        <span class="mode-card-badge badge-pro">プロフェッショナル</span>
+      </div>
+    </div>
+  </div>
+  <div class="top-util-row">
+    <button class="util-btn" onclick="tryOpenAdmin()">🔒 管理画面</button>
+  </div>
+</div>
+
+<!-- LOCK -->
+<div class="screen" id="screenLock">
+  <div class="lock-icon">🔐</div>
+  <div class="lock-title">管理画面</div>
+  <div class="lock-sub">パスワードを入力してください</div>
+  <input class="lock-input" type="password" id="lockInput" placeholder="••••" maxlength="20"
+    onkeydown="if(event.key==='Enter')checkPassword()">
+  <button class="lock-btn" onclick="checkPassword()">ロック解除</button>
+  <div class="lock-err" id="lockErr"></div>
+  <button onclick="showScreen('screenTop')" style="margin-top:1rem;padding:8px 20px;border-radius:10px;border:1.5px solid var(--border2);background:transparent;font-family:'Noto Sans JP',sans-serif;font-size:.8rem;color:var(--sub);cursor:pointer;">← 戻る</button>
+</div>
+
+<!-- ADMIN -->
+<div class="screen" id="screenAdmin">
+  <div class="sub-header">
+    <button class="icon-btn" onclick="showScreen('screenTop')">←</button>
+    <h3>⚙️ 管理画面</h3>
+  </div>
+  <div style="padding:1rem;display:flex;flex-direction:column;gap:.7rem;max-width:400px;margin:0 auto;width:100%;">
+    <button class="admin-menu-btn" onclick="openActors()">
+      ✏️ 俳優を管理する
+      <span class="admin-menu-desc">追加・削除・名前編集・グループ設定</span>
+    </button>
+    <button class="admin-menu-btn" onclick="openPhoto()">
+      📷 写真を管理する
+      <span class="admin-menu-desc">俳優ごとに顔写真をアップロード</span>
+    </button>
+  </div>
+</div>
+
+<!-- VOTE -->
+<div class="screen" id="screenVote">
+  <div class="vote-header">
+    <button class="icon-btn" onclick="goTop()">←</button>
+    <div class="prog-wrap">
+      <div class="prog-label"><span id="progTxt">0 / 50</span><span id="progPct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="vote-body">
+    <div class="vote-q">どちらの顔が好き？</div>
+    <div class="vote-cards" id="voteCards"></div>
+    <button class="vote-skip" onclick="skipPair()">⏭ どちらでもない（スキップ）</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screenResult">
+  <div class="res-head"><h2>🏆 結果発表</h2><p id="resSub">あなたの好き顔ランキング</p></div>
+  <div class="res-tabs">
+    <button class="res-tab active" id="tabT9" onclick="switchTab('top9')">✨ トップ9</button>
+    <button class="res-tab" id="tabRk" onclick="switchTab('rank')">📋 ランキング</button>
+  </div>
+  <div class="res-content" id="resContent"></div>
+  <div class="res-actions">
+    <button class="btn-red" onclick="goTop()">🔄 もう一度やる</button>
+  </div>
+</div>
+
+<!-- PHOTO -->
+<div class="screen" id="screenPhoto">
+  <div class="sub-header">
+    <button class="icon-btn" onclick="showScreen('screenAdmin')">←</button>
+    <h3>📷 写真を管理する</h3>
+  </div>
+  <div class="sub-body">
+    <p style="font-size:.76rem;color:var(--sub);margin-bottom:.8rem;line-height:1.6;">カードをタップして写真を設定できます。</p>
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+</div>
+
+<!-- ACTORS -->
+<div class="screen" id="screenActors">
+  <div class="sub-header">
+    <button class="icon-btn" onclick="showScreen('screenAdmin')">←</button>
+    <h3>✏️ 俳優を管理する</h3>
+  </div>
+  <div class="actors-toolbar">
+    <span class="count-badge" id="actorCountBadge">0人</span>
+    <button class="small-btn" onclick="resetToDefault()">↩ リセット</button>
+    <button class="small-btn danger" onclick="deleteAllActors()">全削除</button>
+  </div>
+  <div class="actors-list" id="actorsList"></div>
+</div>
+
+<!-- PHOTO MODAL -->
+<div class="modal-ov hidden" id="photoModal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="ph-actor-row">
+      <div class="ph-thumb" id="phThumb"></div>
+      <div><div style="font-weight:900;font-size:.98rem;" id="phName"></div><div style="font-size:.7rem;color:var(--sub);" id="phRole"></div></div>
+    </div>
+    <label class="upload-area">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="upload-icon">📁</div>
+      <div class="upload-text">写真を選んでアップロード</div>
+      <div class="upload-sub">JPG / PNG / WebP 対応</div>
+    </label>
+    <div style="font-size:.7rem;color:var(--sub);margin-bottom:5px;">または画像URLを直接入力：</div>
+    <div class="url-row">
+      <input class="url-input" type="url" id="urlInput" placeholder="https://...">
+      <button class="url-btn" onclick="applyUrl()">適用</button>
+    </div>
+    <div class="modal-acts">
+      <button class="mbtn-sub" onclick="removePhoto()">🗑 削除</button>
+      <button class="mbtn-main mbtn-red" onclick="closePhotoModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACTOR EDIT MODAL -->
+<div class="modal-ov hidden" id="actorModal">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="actorModalTitle">＋ 俳優を追加</div>
+    <div class="field-label">名前 ＊</div>
+    <input class="field-input" type="text" id="editName" placeholder="例：山田太郎" maxlength="30">
+    <div class="field-label">作品・役名 ＊</div>
+    <input class="field-input" type="text" id="editRole" placeholder="例：仮面ライダー〇〇" maxlength="40">
+    <div class="field-label">絵文字アイコン</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+      <div style="font-size:2.2rem;min-width:44px;text-align:center;" id="curEmoji">⭐</div>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+    <div class="field-label">出題グループ</div>
+    <p style="font-size:.7rem;color:var(--sub);margin-top:2px;margin-bottom:4px;">どの問題数モードに出すか選んでください（複数可）</p>
+    <div class="group-row">
+      <button class="g-btn" id="gBtn50" onclick="toggleGroup(50)">⭐ 50問<br><span style="font-size:.62rem;font-weight:400;">メインキャラ</span></button>
+      <button class="g-btn" id="gBtn100" onclick="toggleGroup(100)">🌟 100問<br><span style="font-size:.62rem;font-weight:400;">追加キャラ</span></button>
+      <button class="g-btn" id="gBtnNone" style="max-width:80px;" onclick="toggleGroup(0)">🔕<br><span style="font-size:.62rem;font-weight:400;">出さない</span></button>
+    </div>
+    <p style="font-size:.68rem;color:var(--hint);margin-top:5px;">※500問モードは全員が対象です</p>
+    <div class="modal-acts" style="margin-top:1.1rem;">
+      <button class="mbtn-sub" onclick="closeActorModal()">キャンセル</button>
+      <button class="mbtn-main mbtn-blue" onclick="saveActor()">💾 保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE TOAST -->
+<div class="save-toast" id="saveToast">✅ 保存しました</div>
+
+<script>
+// =====================
+// SUPABASE CONFIG
+// =====================
+const SB_URL='https://snwwnfuspcxiofdhhafi.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNud3duZnVzcGN4aW9mZGhoYWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MzY3NzEsImV4cCI6MjA5NjIxMjc3MX0.LtAKs0me6Tx8KeUjm-fV69WJu3AhXPH830lM_mgK5nE';
+const HEADERS={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+
+async function sbGet(table){
+  const url=SB_URL+'/rest/v1/'+table+'?select=*'+encodeURI('&order=sort_order.asc');
+  const r=await fetch(url,{headers:HEADERS});
+  return r.json();
+}
+async function sbUpsert(table,data){
+  await fetch(`${SB_URL}/rest/v1/${table}`,{
+    method:'POST',
+    headers:{...HEADERS,'Prefer':'resolution=merge-duplicates'},
+    body:JSON.stringify(data)
+  });
+}
+async function sbDelete(table,col,val){
+  await fetch(`${SB_URL}/rest/v1/${table}?${col}=eq.${val}`,{method:'DELETE',headers:HEADERS});
+}
+
+// =====================
+// CONSTANTS
+// =====================
+const PASSWORD='3446';
+const EMOJIS=['⭐','🌟','🔥','💎','👑','⚡','🦁','🐉','🦊','🦅','🚀','🎮','⚔️','🪄','🥷','🧛','🃏','🌪️','📖','🚗','👻','🔬','⏰','🤖','📚','🦖','⚗️','🎸','🏴‍☠️','🚂','🌌','🍑','🔑','♠️','🪲','🐞','🦕','🚄','💫','🌈','🎭','🏆','🎯','🌺','🦸','🗡️'];
+const DEFAULTS=[
+  {id:'r01',name:'オダギリジョー',role:'仮面ライダークウガ',emoji:'🦁',group_type:'both',sort_order:1},
+  {id:'r02',name:'村上幸平',role:'仮面ライダーアギト',emoji:'⚡',group_type:'both',sort_order:2},
+  {id:'r03',name:'半田健人',role:'仮面ライダーファイズ',emoji:'📡',group_type:'both',sort_order:3},
+  {id:'r04',name:'細川茂樹',role:'仮面ライダーブレイド',emoji:'♠️',group_type:'both',sort_order:4},
+  {id:'r05',name:'水嶋ヒロ',role:'仮面ライダーカブト',emoji:'🪲',group_type:'both',sort_order:5},
+  {id:'r06',name:'井上正大',role:'仮面ライダー電王',emoji:'🚂',group_type:'both',sort_order:6},
+  {id:'r07',name:'瀬戸康史',role:'仮面ライダーキバ',emoji:'🧛',group_type:'both',sort_order:7},
+  {id:'r08',name:'三浦涼介',role:'仮面ライダーディケイド',emoji:'🃏',group_type:'both',sort_order:8},
+  {id:'r09',name:'桐山漣',role:'仮面ライダーW（照井竜）',emoji:'🌪️',group_type:'both',sort_order:9},
+  {id:'r10',name:'菅田将暉',role:'仮面ライダーW（フィリップ）',emoji:'📖',group_type:'both',sort_order:10},
+  {id:'r11',name:'小池徹平',role:'仮面ライダーオーズ',emoji:'🦅',group_type:'both',sort_order:11},
+  {id:'r12',name:'福士蒼汰',role:'仮面ライダーフォーゼ',emoji:'🚀',group_type:'both',sort_order:12},
+  {id:'r13',name:'佐野岳',role:'仮面ライダー鎧武',emoji:'🍊',group_type:'both',sort_order:13},
+  {id:'r14',name:'竹内涼真',role:'仮面ライダードライブ',emoji:'🚗',group_type:'both',sort_order:14},
+  {id:'r15',name:'西銘駿',role:'仮面ライダーゴースト',emoji:'👻',group_type:'both',sort_order:15},
+  {id:'r16',name:'飯島寛騎',role:'仮面ライダーエグゼイド',emoji:'🎮',group_type:'both',sort_order:16},
+  {id:'r17',name:'座間人誠',role:'仮面ライダービルド',emoji:'🔬',group_type:'both',sort_order:17},
+  {id:'r18',name:'渡邊圭祐',role:'仮面ライダージオウ',emoji:'⏰',group_type:'both',sort_order:18},
+  {id:'r19',name:'高橋文哉',role:'仮面ライダーゼロワン',emoji:'🤖',group_type:'both',sort_order:19},
+  {id:'r20',name:'内藤秀一郎',role:'仮面ライダーセイバー',emoji:'📚',group_type:'both',sort_order:20},
+  {id:'r21',name:'眞栄田郷敦',role:'仮面ライダーリバイス',emoji:'🦖',group_type:'both',sort_order:21},
+  {id:'r22',name:'前山剛久',role:'仮面ライダーギーツ',emoji:'🦊',group_type:'both',sort_order:22},
+  {id:'r23',name:'青木瞭',role:'仮面ライダーガッチャード',emoji:'⚗️',group_type:'both',sort_order:23},
+  {id:'r24',name:'松本幸大',role:'仮面ライダーヴァルバラッド',emoji:'🎸',group_type:'both',sort_order:24},
+  {id:'s01',name:'赤坂晃',role:'メガレッド（メガレンジャー）',emoji:'📡',group_type:'both',sort_order:25},
+  {id:'s02',name:'山田圭壱',role:'ギンガレッド（ギンガマン）',emoji:'⭐',group_type:'both',sort_order:26},
+  {id:'s03',name:'松坂健二',role:'デカレッド（デカレンジャー）',emoji:'🔍',group_type:'both',sort_order:27},
+  {id:'s04',name:'高橋光臣',role:'マジレッド（マジレンジャー）',emoji:'🪄',group_type:'both',sort_order:28},
+  {id:'s05',name:'佐藤健',role:'シンケンレッド（シンケンジャー）',emoji:'⚔️',group_type:'both',sort_order:29},
+  {id:'s06',name:'鈴木勝吾',role:'ゴセイレッド（ゴセイジャー）',emoji:'👼',group_type:'both',sort_order:30},
+  {id:'s07',name:'小澤亮太',role:'ゴーカイレッド（ゴーカイジャー）',emoji:'🏴‍☠️',group_type:'both',sort_order:31},
+  {id:'s08',name:'小宮璃央',role:'レッドバスター（ゴーバスターズ）',emoji:'🐞',group_type:'both',sort_order:32},
+  {id:'s09',name:'竜星涼',role:'キョウリュウレッド（キョウリュウジャー）',emoji:'🦕',group_type:'both',sort_order:33},
+  {id:'s10',name:'鈴木裕樹',role:'トッキュウ1号（トッキュウジャー）',emoji:'🚄',group_type:'both',sort_order:34},
+  {id:'s11',name:'大東立樹',role:'アカニンジャー（ニンニンジャー）',emoji:'🥷',group_type:'both',sort_order:35},
+  {id:'s12',name:'奥野壮',role:'ジュウオウイーグル（ジュウオウジャー）',emoji:'🦅',group_type:'both',sort_order:36},
+  {id:'s13',name:'綱啓永',role:'シシレッド（キュウレンジャー）',emoji:'🌟',group_type:'both',sort_order:37},
+  {id:'s14',name:'押田岳',role:'ルパンレッド（ルパンレンジャー）',emoji:'🎩',group_type:'both',sort_order:38},
+  {id:'s15',name:'結木滉星',role:'リュウソウレッド（リュウソウジャー）',emoji:'🐉',group_type:'both',sort_order:39},
+  {id:'s16',name:'工藤遥',role:'キラメイレッド（キラメイジャー）',emoji:'💎',group_type:'both',sort_order:40},
+  {id:'s17',name:'深田竜生',role:'ゼンカイザー（ゼンカイジャー）',emoji:'🔑',group_type:'both',sort_order:41},
+  {id:'s18',name:'伊藤あさひ',role:'ドンモモタロウ（ドンブラザーズ）',emoji:'🍑',group_type:'both',sort_order:42},
+  {id:'s19',name:'川原瑛都',role:'シアキング（キングオウジャー）',emoji:'👑',group_type:'both',sort_order:43},
+  {id:'s20',name:'岡田龍太郎',role:'ブンドリオ（ブンブンジャー）',emoji:'🏎️',group_type:'both',sort_order:44},
+  {id:'g01',name:'大門洋介',role:'超宇宙刑事ギャバンインフィニティ',emoji:'🌌',group_type:'both',sort_order:45},
+];
+
+// STATE
+let actors=[], photos={};
+let pairs=[], pairIdx=0, totalQ=50, voting=false;
+let editId=null, selEmoji='⭐';
+let editGroup50=true, editGroup100=true;
+let curTab='top9', sortedRes=[];
+
+// =====================
+// INIT — Supabaseからロード
+// =====================
+async function init(){
+  try{
+    const [actorRows, photoRows] = await Promise.all([sbGet('actors'), sbGet('photos')]);
+    if(actorRows && actorRows.length>0){
+      actors=actorRows;
+    } else {
+      // 初回: デフォルトデータを投入
+      await sbUpsert('actors', DEFAULTS);
+      actors=[...DEFAULTS];
+    }
+    photos={};
+    if(photoRows) photoRows.forEach(r=>{ photos[r.actor_id]=r.photo_data; });
+  }catch(e){
+    // オフライン時はデフォルトで動かす
+    actors=[...DEFAULTS];
+    photos={};
+  }
+  updateTopCounts();
+  showScreen('screenTop');
+}
+
+// =====================
+// SAVE — Supabaseに保存
+// =====================
+async function saveActors(){
+  showToast('保存中...');
+  try{
+    await sbUpsert('actors', actors);
+    showToast('✅ 保存しました');
+  }catch(e){ showToast('⚠️ 保存に失敗しました'); }
+}
+async function savePhoto(actorId, data){
+  showToast('写真を保存中...');
+  try{
+    await sbUpsert('photos',[{actor_id:actorId, photo_data:data}]);
+    photos[actorId]=data;
+    showToast('✅ 写真を保存しました');
+  }catch(e){ showToast('⚠️ 保存に失敗しました'); }
+}
+async function deletePhoto(actorId){
+  try{
+    await sbDelete('photos','actor_id',actorId);
+    delete photos[actorId];
+    showToast('🗑 写真を削除しました');
+  }catch(e){}
+}
+
+function showToast(msg){
+  const t=document.getElementById('saveToast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// =====================
+// SCREEN
+// =====================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  el.classList.add('active');el.scrollTop=0;
+}
+
+function updateTopCounts(){
+  const n70=getPool(70).length;
+  const n120=getPool(120).length;
+  const n350=actors.length;
+  document.getElementById('count70').textContent=`メインキャラ ${n70}人`;
+  document.getElementById('count120').textContent=`メイン＋追加 ${n120}人`;
+  document.getElementById('count350').textContent=`全員 ${n350}人`;
+  document.getElementById('card70').style.opacity=n70<2?'0.4':'1';
+  document.getElementById('card120').style.opacity=n120<2?'0.4':'1';
+}
+
+function goTop(){
+  if(pairIdx>0&&pairIdx<pairs.length){if(!confirm('途中で終了します。よろしいですか？'))return;}
+  updateTopCounts();showScreen('screenTop');
+}
+
+// LOCK
+function tryOpenAdmin(){
+  document.getElementById('lockInput').value='';
+  document.getElementById('lockErr').textContent='';
+  showScreen('screenLock');
+  setTimeout(()=>document.getElementById('lockInput').focus(),300);
+}
+function checkPassword(){
+  if(document.getElementById('lockInput').value===PASSWORD){
+    showScreen('screenAdmin');
+  }else{
+    document.getElementById('lockErr').textContent='パスワードが違います';
+    document.getElementById('lockInput').value='';
+  }
+}
+
+function openPhoto(){renderPhotoGrid();showScreen('screenPhoto');}
+function openActors(){renderActorsList();showScreen('screenActors');}
+
+// =====================
+// VOTE
+// =====================
+function getPool(mode){
+  if(mode===350) return actors;
+  if(mode===70)  return actors.filter(a=>a.group_type==='main'||a.group_type==='both');
+  if(mode===120) return actors.filter(a=>a.group_type==='main'||a.group_type==='both'||a.group_type==='sub');
+  return actors;
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function buildPairs(pool,n){
+  if(pool.length<2)return[];
+  const res=[];let p=shuffle([...pool]);
+  while(res.length<n){
+    if(p.length<2)p=shuffle([...pool]);
+    const a=p.pop();let b=p.pop();
+    if(a.id===b.id){p.unshift(b);b=p.pop();}
+    res.push({a,b});
+  }
+  return res.slice(0,n);
+}
+
+function startVote(n){
+  const pool=getPool(n);
+  if(pool.length<2){alert(`このモードに設定された俳優が${pool.length}人しかいません。\n管理画面でグループを設定してください。`);return;}
+  totalQ=n;
+  const scores={};actors.forEach(a=>{scores[a.id]=0;});
+  window._scores=scores;
+  pairs=buildPairs(pool,n);pairIdx=0;voting=false;
+  showScreen('screenVote');renderPair();
+}
+
+function renderPair(){
+  if(pairIdx>=pairs.length){showResult();return;}
+  const{a,b}=pairs[pairIdx];voting=false;
+  const pct=Math.round(pairIdx/pairs.length*100);
+  document.getElementById('progTxt').textContent=`${pairIdx} / ${pairs.length}`;
+  document.getElementById('progPct').textContent=`${pct}%`;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('voteCards').innerHTML=
+    vCard(a,'A')+`<div class="vs-div"><div class="vs-t">VS</div><div class="vs-h">好きな<br>顔は？</div></div>`+vCard(b,'B');
+}
+
+function vCard(ac,side){
+  const p=photos[ac.id];
+  const img=p?`<img src="${p}" alt="${ac.name}" onerror="this.style.display='none'">`:`<div class="v-emoji">${ac.emoji}</div>`;
+  return `<div class="v-card" id="vc${side}" onclick="castVote('${ac.id}','${side}')">
+    <div class="v-avatar">${img}<div class="v-crown">🏆</div></div>
+    <div class="v-info"><div class="v-name">${ac.name}</div><div class="v-role">${ac.role}</div></div>
+  </div>`;
+}
+
+function castVote(wid,side){
+  if(voting)return;voting=true;
+  window._scores[wid]=(window._scores[wid]||0)+1;
+  document.getElementById('vc'+side).classList.add('chosen');
+  document.getElementById('vc'+(side==='A'?'B':'A')).classList.add('unchosen');
+  setTimeout(()=>{pairIdx++;renderPair();},500);
+}
+function skipPair(){if(voting)return;pairIdx++;renderPair();}
+
+// =====================
+// RESULT
+// =====================
+function showResult(){
+  const pool=getPool(totalQ);
+  sortedRes=[...pool].sort((a,b)=>(window._scores[b.id]||0)-(window._scores[a.id]||0));
+  document.getElementById('resSub').textContent=`${totalQ}問 完了！`;
+  curTab='top9';
+  document.getElementById('tabT9').classList.add('active');
+  document.getElementById('tabRk').classList.remove('active');
+  renderResContent();showScreen('screenResult');
+}
+function switchTab(t){
+  curTab=t;
+  document.getElementById('tabT9').classList.toggle('active',t==='top9');
+  document.getElementById('tabRk').classList.toggle('active',t==='rank');
+  renderResContent();
+}
+function renderResContent(){curTab==='top9'?renderTop9():renderRank();}
+
+function renderTop9(){
+  const top=sortedRes.slice(0,9);
+  const medals=['🥇','🥈','🥉','4','5','6','7','8','9'];
+  const rc=['r1','r2','r3','','','','','',''];
+  let h=`<div class="top9-title">✨ 好き顔 トップ9</div><div class="top9-grid">`;
+  top.forEach((a,i)=>{
+    const p=photos[a.id];
+    const m=p?`<img class="top9-img" src="${p}" alt="${a.name}" onerror="this.style.display='none'">`:`<div class="top9-emoji">${a.emoji}</div>`;
+    h+=`<div class="top9-cell ${rc[i]}">${m}<div class="top9-ov"><div class="top9-rank">${medals[i]}</div><div class="top9-name">${a.name}</div></div></div>`;
+  });
+  h+=`</div><p style="font-size:.7rem;color:var(--hint);text-align:center;">📋 ランキングタブで全順位が見られます</p>`;
+  document.getElementById('resContent').innerHTML=h;
+}
+
+function renderRank(){
+  const list=sortedRes.slice(0,50);
+  const mx=Math.max(...list.map(a=>window._scores[a.id]||0),1);
+  const nc=['g','s','b'],tc=['t1','t2','t3'];
+  let h='';
+  list.forEach((a,i)=>{
+    const s=window._scores[a.id]||0,pct=Math.round(s/mx*100);
+    const p=photos[a.id];
+    const th=p?`<div class="rthumb"><img src="${p}" onerror="this.style.display='none'"></div>`:`<div class="rthumb">${a.emoji}</div>`;
+    const nm=i<3?`<div class="rnum ${nc[i]}">${i+1}</div>`:`<div class="rnum n">${i+1}</div>`;
+    h+=`<div class="rank-item ${i<3?tc[i]:''}">${nm}${th}
+      <div class="rinfo"><div class="rname">${a.name}</div><div class="rrole">${a.role}</div>
+        <div class="rbar-row"><div class="rbar-bg"><div class="rbar" style="width:${pct}%"></div></div><div class="rscore">${s}</div></div>
+      </div></div>`;
+  });
+  document.getElementById('resContent').innerHTML=h;
+}
+
+// =====================
+// PHOTO MANAGE
+// =====================
+let phModalId=null;
+function renderPhotoGrid(){
+  document.getElementById('photoGrid').innerHTML=actors.map(a=>{
+    const p=photos[a.id];
+    const m=p?`<img class="p-card-img" src="${p}" alt="${a.name}" onerror="this.style.display='none'">`:`<div class="p-card-emoji">${a.emoji}</div>`;
+    return `<div class="p-card ${p?'has-photo':''}" onclick="openPhotoModal('${a.id}')">${m}<div class="p-card-name">${p?'✅ ':''}${a.name}</div></div>`;
+  }).join('');
+}
+function openPhotoModal(id){
+  phModalId=id;
+  const a=actors.find(x=>x.id===id),p=photos[id];
+  document.getElementById('phThumb').innerHTML=p?`<img src="${p}" onerror="this.style.display='none'">`:a.emoji;
+  document.getElementById('phName').textContent=a.name;
+  document.getElementById('phRole').textContent=a.role;
+  document.getElementById('urlInput').value='';
+  document.getElementById('fileInput').value='';
+  document.getElementById('photoModal').classList.remove('hidden');
+}
+function closePhotoModal(){document.getElementById('photoModal').classList.add('hidden');phModalId=null;}
+
+document.getElementById('fileInput').addEventListener('change',function(){
+  if(!this.files[0]||!phModalId)return;
+  resizeImg(this.files[0],async url=>{
+    await savePhoto(phModalId, url);
+    renderPhotoGrid();
+    document.getElementById('phThumb').innerHTML=`<img src="${url}">`;
+  });
+});
+
+async function applyUrl(){
+  const u=document.getElementById('urlInput').value.trim();
+  if(!u||!phModalId)return;
+  await savePhoto(phModalId, u);
+  renderPhotoGrid();
+  document.getElementById('phThumb').innerHTML=`<img src="${u}" onerror="this.parentNode.innerHTML='❌'">`;
+}
+async function removePhoto(){
+  if(!phModalId)return;
+  await deletePhoto(phModalId);
+  renderPhotoGrid();
+  const a=actors.find(x=>x.id===phModalId);
+  document.getElementById('phThumb').innerHTML=a?a.emoji:'';
+}
+document.getElementById('photoModal').addEventListener('click',function(e){if(e.target===this)closePhotoModal();});
+
+// =====================
+// ACTORS MANAGE
+// =====================
+function groupLabel(g){
+  if(g==='main') return '<span class="gbadge gbadge-50">⭐50問</span>';
+  if(g==='both') return '<span class="gbadge gbadge-50">⭐50問</span><span class="gbadge gbadge-100">🌟100問</span>';
+  if(g==='sub')  return '<span class="gbadge gbadge-100">🌟100問</span>';
+  return '<span class="gbadge" style="background:var(--card2);color:var(--hint);">非表示</span>';
+}
+
+function renderActorsList(){
+  document.getElementById('actorCountBadge').textContent=`登録中 ${actors.length}人`;
+  let h=`<button class="add-btn" onclick="openActorModal(null)">＋ 新しく俳優を追加する</button>`;
+  h+=actors.map((a,i)=>{
+    const p=photos[a.id];
+    const th=p?`<img src="${p}" onerror="this.style.display='none'">`:a.emoji;
+    return `<div class="actor-row">
+      <div class="actor-thumb">${th}</div>
+      <div class="actor-info">
+        <div class="actor-name">${a.name}</div>
+        <div class="actor-role">${a.role}</div>
+        <div class="actor-group-badges">${groupLabel(a.group_type||'both')}</div>
+      </div>
+      <div class="actor-btns">
+        <button class="row-btn edit" onclick="openActorModal('${a.id}')">✏️</button>
+        <button class="row-btn del" onclick="deleteActor('${a.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('actorsList').innerHTML=h;
+}
+
+function toggleGroup(val){
+  if(val===50){editGroup50=!editGroup50;}
+  else if(val===100){editGroup100=!editGroup100;}
+  else{editGroup50=false;editGroup100=false;}
+  refreshGroupBtns();
+}
+function refreshGroupBtns(){
+  document.getElementById('gBtn50').className='g-btn'+(editGroup50?' on-50':'');
+  document.getElementById('gBtn100').className='g-btn'+(editGroup100?' on-100':'');
+  document.getElementById('gBtnNone').className='g-btn'+(!editGroup50&&!editGroup100?' on-50':'');
+}
+function getGroupVal(){
+  if(editGroup50&&editGroup100)return'both';
+  if(editGroup50)return'main';
+  if(editGroup100)return'sub';
+  return'none';
+}
+
+function openActorModal(id){
+  editId=id;
+  const isNew=id===null;
+  document.getElementById('actorModalTitle').textContent=isNew?'＋ 俳優を追加':'✏️ 俳優を編集';
+  if(isNew){
+    document.getElementById('editName').value='';
+    document.getElementById('editRole').value='';
+    selEmoji='⭐';editGroup50=true;editGroup100=true;
+  }else{
+    const a=actors.find(x=>x.id===id);
+    document.getElementById('editName').value=a.name;
+    document.getElementById('editRole').value=a.role;
+    selEmoji=a.emoji;
+    const g=a.group_type||'both';
+    editGroup50=(g==='main'||g==='both');
+    editGroup100=(g==='sub'||g==='both');
+  }
+  renderEmojiGrid();refreshGroupBtns();
+  document.getElementById('actorModal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('editName').focus(),100);
+}
+function closeActorModal(){document.getElementById('actorModal').classList.add('hidden');editId=null;}
+
+function renderEmojiGrid(){
+  document.getElementById('curEmoji').textContent=selEmoji;
+  document.getElementById('emojiGrid').innerHTML=EMOJIS.map(e=>
+    `<div class="e-opt ${e===selEmoji?'sel':''}" onclick="pickEmoji('${e}')">${e}</div>`
+  ).join('');
+}
+function pickEmoji(e){selEmoji=e;renderEmojiGrid();}
+
+async function saveActor(){
+  const name=document.getElementById('editName').value.trim();
+  const role=document.getElementById('editRole').value.trim();
+  if(!name){alert('名前を入力してください');return;}
+  if(!role){alert('作品・役名を入力してください');return;}
+  const group_type=getGroupVal();
+  if(editId===null){
+    const newActor={id:'u'+Date.now(),name,role,emoji:selEmoji,group_type,sort_order:actors.length+1};
+    actors.push(newActor);
+    await sbUpsert('actors',[newActor]);
+  }else{
+    const a=actors.find(x=>x.id===editId);
+    if(a){a.name=name;a.role=role;a.emoji=selEmoji;a.group_type=group_type;
+      await sbUpsert('actors',[a]);
+    }
+  }
+  showToast('✅ 保存しました');
+  closeActorModal();renderActorsList();
+}
+
+async function deleteActor(id){
+  const a=actors.find(x=>x.id===id);
+  if(!confirm(`「${a.name}」を削除しますか？`))return;
+  actors=actors.filter(x=>x.id!==id);
+  await sbDelete('actors','id',id);
+  await sbDelete('photos','actor_id',id);
+  delete photos[id];
+  showToast('🗑 削除しました');
+  renderActorsList();
+}
+
+async function deleteAllActors(){
+  if(!confirm(`全員（${actors.length}人）を削除しますか？`))return;
+  for(const a of actors){
+    await sbDelete('actors','id',a.id);
+    await sbDelete('photos','actor_id',a.id);
+  }
+  actors=[];photos={};
+  showToast('🗑 全員削除しました');
+  renderActorsList();
+}
+
+async function resetToDefault(){
+  if(!confirm('デフォルトに戻しますか？現在のリストが消えます'))return;
+  showToast('リセット中...');
+  for(const a of actors){
+    await sbDelete('actors','id',a.id);
+    await sbDelete('photos','actor_id',a.id);
+  }
+  await sbUpsert('actors',DEFAULTS);
+  actors=[...DEFAULTS];photos={};
+  showToast('✅ リセットしました');
+  renderActorsList();
+}
+
+document.getElementById('actorModal').addEventListener('click',function(e){if(e.target===this)closeActorModal();});
+
+// =====================
+// UTIL
+// =====================
+function resizeImg(file,cb){
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const MAX=600;let w=img.width,h=img.height;
+      if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);cb(c.toDataURL('image/jpeg',.82));
+    };img.src=e.target.result;
+  };r.readAsDataURL(file);
+}
+
+// START
+init();
+</script>
+</body>
+</html>
